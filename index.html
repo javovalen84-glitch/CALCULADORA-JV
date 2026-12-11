@@ -89,6 +89,32 @@
   .foot{color:var(--muted); font-size:.72rem; text-align:center; margin-top:4px; line-height:1.5;}
   .divider{height:1px; background:var(--line); margin:4px 0 14px;}
   .warning-text { color: #e29457; font-size: 0.75rem; margin-top: 4px; display: block; }
+
+  .lcd{background:#a9b9a9;color:#111;border-radius:10px;padding:14px 16px;font-family:'SFMono-Regular',Consolas,'Courier New',monospace;border:1px solid #7f8f7f;}
+  .lcd .lbl{font-size:12px;opacity:.85;}
+  .lcd .big{font-size:34px;font-weight:600;text-align:right;line-height:1.1;margin:4px 0 6px;}
+  .lcd .row2{display:flex;justify-content:space-between;font-size:13px;gap:8px;}
+  .modos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+  .modos button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px 6px;font-size:14px;font-family:inherit;cursor:pointer;}
+  .modos button.activo{border-color:var(--copper);color:var(--copper-bright);}
+  .modos button:active{transform:scale(.98);}
+  .lcd-detalle{display:grid;gap:4px;margin-top:10px;font-size:13px;}
+  .lcd-detalle div{display:flex;justify-content:space-between;}
+  .oculto-form{display:none;}
+  .mostrar-form summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:12px;}
+
+  .lcd .big{font-size:24px;}
+  .lcd .lim{font-size:11px;margin:0 0 10px;}
+  .lcd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;border-top:1px solid #7f8f7f;padding-top:8px;}
+  .lcd-grid .k{font-size:11px;opacity:.8;margin-top:6px;}
+  .lcd-grid .k:first-child{margin-top:0;}
+
+  details.ajustes{margin-top:4px;}
+  details.ajustes > summary{list-style:none;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;color:var(--text);font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;}
+  details.ajustes > summary::after{content:"+";font-size:18px;color:var(--muted);}
+  details.ajustes[open] > summary::after{content:"−";}
+  details.ajustes > summary::-webkit-details-marker{display:none;}
+  details.ajustes > .card{margin-top:12px;}
 </style>
 </head>
 <body>
@@ -97,7 +123,37 @@
     <p>Calibre de conductor, breaker, caída de tensión y transformador — según NEC</p>
   </div>
 
-  <div class="wrap">
+<div class="wrap">
+    <div class="card">
+      <div class="lcd" aria-live="polite">
+        <div class="lbl">Calibre del conductor</div>
+        <div class="big" id="lcdCalibre">-</div>
+        <div class="lim" id="lcdLimite">Límite de caída 3 %</div>
+        <div class="lcd-grid">
+          <div><div class="k">Corriente</div><div id="lcdCorriente">-</div>
+               <div class="k">kVA</div><div id="lcdKva">-</div>
+               <div class="k">kW</div><div id="lcdKw">-</div>
+               <div class="k">W</div><div id="lcdW">-</div>
+               <div class="k">HP</div><div id="lcdHp">-</div>
+               <div class="k">Transformador</div><div id="lcdTransf">-</div></div>
+          <div><div class="k">Breaker</div><div id="lcdBreaker">-</div>
+               <div class="k">Corriente de diseño</div><div id="lcdDiseno">-</div>
+               <div class="k">Paralelos</div><div id="lcdParalelo">-</div>
+               <div class="k">Caída %</div><div id="lcdCaida">-</div>
+               <div class="k">Caída (V)</div><div id="lcdCaidaV">-</div>
+               <div class="k">BTU/h</div><div id="lcdBtu">-</div></div>
+        </div>
+      </div>
+      <div class="modos" role="group" aria-label="Tipo de dato a ingresar">
+        <button type="button" data-tipo="corriente" class="activo">Corriente</button>
+        <button type="button" data-tipo="w">Watts</button>
+        <button type="button" data-tipo="kva">kVA</button>
+        <button type="button" data-tipo="hp">HP motor</button>
+        <button type="button" data-tipo="kw">kW</button>
+        <button type="button" data-tipo="btu">BTU/h</button>
+      </div>
+    </div>
+
     <div class="card">
       <h2>Datos de entrada</h2>
       <div class="row">
@@ -139,6 +195,19 @@
           <input type="number" id="valor" value="32">
         </div>
       </div>
+      <div class="row" id="filaBtu" style="display:none;">
+        <div class="field">
+          <label>Tipo de equipo (BTU/h)</label>
+          <select id="btuTipo">
+            <option value="ac" selected>Aire acondicionado (usa EER)</option>
+            <option value="calef">Calefacción resistiva (directo)</option>
+          </select>
+        </div>
+        <div class="field" id="campoEer">
+          <label>EER del equipo (BTU/h por W)</label>
+          <input type="number" id="eer" value="10" step="0.1">
+        </div>
+      </div>
       <div id="motorWarning" class="warning-text" style="display:none;"></div>
 
       <div class="row">
@@ -157,11 +226,10 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>Resultados</h2>
-      <div class="results" id="resultados"></div>
-    </div>
+    <div id="resultados" style="display:none"></div>
 
+    <details class="ajustes">
+      <summary>Ajustes</summary>
     <div class="card">
       <h2>Comparar con N conductores por fase</h2>
       <div class="field">
@@ -220,7 +288,7 @@
         <div class="field">
           <label>Tipo de carga (no motor)</label>
           <select id="tipoCarga">
-            <option value="continua"selected>Continua (3 h o más)</option>
+            <option value="continua" selected>Continua (3 h o más)</option>
             <option value="no-continua">No continua</option>
           </select>
         </div>
@@ -279,6 +347,8 @@
       <div class="foot">Valores por defecto: 30 °C, 1-3 conductores, paralelo desde 1/0 AWG, carga continua, PVC, THHN 90 °C, terminales 75 °C, caída solo con resistencia a 90 °C (criterio conservador). La ampacidad usa la columna menor entre el aislamiento y los terminales (NEC 110.14(C)); el derateo por temperatura y agrupamiento usa la columna del aislamiento (310.15). "Al aire libre" usa 310.17 solo si la columna resultante es 90 °C.</div>
     </div>
 
+    </details>
+
     <div class="foot" style="margin-top:-6px;">Todo el cálculo corre en tu navegador — sin conexión a servidor. Para tenerla como ícono: menú del navegador → "Agregar a pantalla de inicio" / "Instalar app".</div>
   </div>
 
@@ -295,7 +365,7 @@ const COND = [
   {g:'8 AWG',    th60:40,  th75:50,  th90:55,  th_aire:80,  rP:0.78,  rS:0.78,  xP:0.052, xS:0.065},
   {g:'6 AWG',    th60:55,  th75:65,  th90:75,  th_aire:105, rP:0.49,  rS:0.49,  xP:0.051, xS:0.064},
   {g:'4 AWG',    th60:70,  th75:85,  th90:95,  th_aire:140, rP:0.31,  rS:0.31,  xP:0.048, xS:0.060},
-  {g:'2 AWG',    th60:95,  th75:115, th90:130, th_aire:190, rP:0.19,  rS:0.20,  xP:0.045, xS:0.057}, 
+  {g:'2 AWG',    th60:95,  th75:115, th90:130, th_aire:190, rP:0.19,  rS:0.20,  xP:0.045, xS:0.057},
   {g:'1/0 AWG',  th60:125, th75:150, th90:170, th_aire:260, rP:0.12,  rS:0.13,  xP:0.044, xS:0.055},
   {g:'2/0 AWG',  th60:145, th75:175, th90:195, th_aire:300, rP:0.10,  rS:0.10,  xP:0.043, xS:0.054},
   {g:'3/0 AWG',  th60:165, th75:200, th90:225, th_aire:350, rP:0.077, rS:0.082, xP:0.042, xS:0.052},
@@ -527,7 +597,11 @@ function calcular(){
       else if (tipo === 'kw') W = valor * 1000;
       else if (tipo === 'kva') W = valor * 1000 * fp;
       else if (tipo === 'hp') W = valor * 745.7;
-      else if (tipo === 'btu') W = valor * 0.29307;
+      else if (tipo === 'btu') {
+        const esAC = document.getElementById('btuTipo').value === 'ac';
+        const eer = parseFloat(document.getElementById('eer').value) || 10;
+        W = esAC ? valor / eer : valor * 0.29307;
+      }
       I = V > 0 ? W / (V * fp * factorRaiz) : 0;
       if (tipo === 'hp' && valor > 0) avisos.push("No se encontró este HP/voltaje en las tablas NEC 430.248/430.250. Se usó cálculo teórico sin eficiencia del motor: la corriente puede quedar por debajo de la real.");
     }
@@ -602,6 +676,23 @@ function calcular(){
     return `<div class="r-item"><span class="lbl">${lbl}</span>${extra}</div>`;
   }).join('');
 
+  // Pantalla LCD (solo presentación; los cálculos son los mismos)
+  const kvaTxt = fmt(kva, 2), kwTxt = fmt(kw, 2), wTxt = fmt(wCalc, 0), hpTxt = fmt(hp, 2), btuTxt = fmt(btu, 0);
+  document.getElementById('lcdCalibre').textContent = gaugeLabel;
+  document.getElementById('lcdLimite').textContent = 'Límite de caída ' + limite + ' %';
+  document.getElementById('lcdCaida').textContent = fmt(dropPct, 2) + ' %';
+  document.getElementById('lcdCaidaV').textContent = fmt(dropV, 2) + ' V';
+  document.getElementById('lcdBreaker').textContent = (breakerA ?? '-') + ' A';
+  document.getElementById('lcdCorriente').textContent = fmt(I, 2) + ' A';
+  document.getElementById('lcdDiseno').textContent = fmt(conductorAmp, 2) + ' A';
+  document.getElementById('lcdParalelo').textContent = paralelo || '-';
+  document.getElementById('lcdTransf').textContent = (transf ?? '-') + ' kVA';
+  document.getElementById('lcdKva').textContent = kvaTxt;
+  document.getElementById('lcdKw').textContent = kwTxt;
+  document.getElementById('lcdW').textContent = wTxt;
+  document.getElementById('lcdHp').textContent = hpTxt;
+  document.getElementById('lcdBtu').textContent = btuTxt;
+  document.querySelectorAll('.modos button').forEach(b => b.classList.toggle('activo', b.dataset.tipo === tipo));
   ultimo = {I, conductorAmp, arr, ctx, V, limite};
   compararN();
 }
@@ -656,8 +747,22 @@ document.getElementById('nCompare').addEventListener('change', compararN);
 document.getElementById('tipo').addEventListener('change', e => {
   const labels = {corriente:'Corriente (A)', w:'Potencia (W)', kw:'Potencia (kW)', kva:'Potencia (kVA)', hp:'HP del motor', btu:'BTU/h'};
   document.getElementById('valorLabel').textContent = labels[e.target.value];
+  document.getElementById('filaBtu').style.display = e.target.value === 'btu' ? '' : 'none';
+});
+document.getElementById('btuTipo').addEventListener('change', e => {
+  document.getElementById('campoEer').style.display = e.target.value === 'ac' ? '' : 'none';
 });
 
+
+document.querySelectorAll('.modos button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const sel = document.getElementById('tipo');
+    sel.value = btn.dataset.tipo;
+    sel.dispatchEvent(new Event('change'));
+    calcular();
+    document.getElementById('valor').focus();
+  });
+});
 document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', calcular));
 calcular();
 
