@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calculadora-electrica-jv-v13';
+const CACHE_NAME = 'calculadora-electrica-jv-v14';
 const ARCHIVOS = [
   './',
   './index.html',
